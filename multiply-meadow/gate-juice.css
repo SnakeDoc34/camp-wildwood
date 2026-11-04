@@ -1,0 +1,16 @@
+/* Screen effects stay peripheral: multiplication and gate numbers remain clear. */
+.trail-juice{position:fixed;inset:0;z-index:22;pointer-events:none;font-family:system-ui}
+.speed-lines{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .35s}
+.speed-lines[data-level=steady]{opacity:.38}.speed-lines[data-level=fast]{opacity:.65}
+.speed-lines i{position:absolute;top:20%;left:0;width:clamp(24px,6vw,85px);height:2px;background:linear-gradient(90deg,transparent,#ffe49b);--turn:-20deg;transform:rotate(var(--turn));animation:trail-wind .55s linear infinite;animation-delay:calc(var(--i)*-.14s)}
+.speed-lines i:nth-child(n+7){left:auto;right:0;--turn:20deg;transform:rotate(var(--turn));background:linear-gradient(90deg,#ffe49b,transparent)}
+.speed-lines i:nth-child(6n+1){top:20%}.speed-lines i:nth-child(6n+2){top:32%}.speed-lines i:nth-child(6n+3){top:44%}.speed-lines i:nth-child(6n+4){top:56%}.speed-lines i:nth-child(6n+5){top:68%}.speed-lines i:nth-child(6n+6){top:80%}
+.speed-lines[data-level=fast] i{animation-duration:.35s}.speed-lines.paused i{animation-play-state:paused}
+.biome-toast{position:absolute;top:240px;left:50%;transform:translateX(-50%);padding:12px 22px;border:1px solid #ffe2a0;border-radius:50px;color:#fff3cb;background:linear-gradient(110deg,#153b55ee,#14203bee);font-size:14px;font-weight:750;box-shadow:0 8px 28px #0003;white-space:nowrap}
+.score-popup{position:fixed;color:#ffe58b;text-shadow:0 2px 0 #54370b,0 0 12px #5e320f;font-weight:950;font-size:clamp(17px,2.6vw,27px);white-space:nowrap}
+.trail-juice [hidden]{display:none}.gate-top{gap:8px}.gate-top button{min-height:44px}.gate-top #gate-counter{margin-left:auto}.gate-top #gate-mute{min-width:65px}
+@keyframes trail-wind{from{transform:translateY(-25px) rotate(var(--turn));opacity:0}30%{opacity:1}to{transform:translateY(65px) rotate(var(--turn));opacity:0}}
+@media(max-width:600px){.biome-toast{top:212px;font-size:12px;padding:10px 16px}.gate-top{padding:9px}.gate-top button{padding:9px}.gate-top #gate-counter{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.speed-lines{display:none}.speed-lines i{animation:none}}
+
+.speed-lines:not([data-level=steady]):not([data-level=fast]) i{animation-play-state:paused}
