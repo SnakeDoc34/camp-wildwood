@@ -21,6 +21,8 @@
     start(profile) {
       const S = this.scene;
       this.state.reset(profile.trail.gateCorrectTotal || 0);
+      this.pendingZone=null;
+      if(window.CampOutpost?.current().pendingBoss){this.pendingZone=this.state.zone;this.state.zone=(this.state.zone+2)%3;for(const k of ['sky','sun','shade'])this.state[k]=[...TrailSensory.ZONES[this.state.zone][k]];this.state.night=this.state.zone===2?1:0;}
       S.sensory = this.state;
       S.renderSensory = S.renderJuice;
       this.root = document.createElement('div');
@@ -58,16 +60,23 @@
       this.popup.hidden = !this.popupLife;
       this.toast.hidden = !this.toastLife;
     }
-    correct(z, x, streak, points) {
+    correct(z, x, streak, points, deferBiome=false) {
       const S = this.scene;
+      const previousZone=this.state.zone;
       const zone = this.state.success(z, x, streak, (S.routePath?.(z) || 0) + x, S.routeHill?.(z) || 0, S.reduced);
       H.profile().trail.gateCorrectTotal = this.state.total;
-      this.popup.textContent = '+' + points + ' ✦ (' + TrailSensory.multiplier(streak) + 'x Streak!)';
+      this.popup.textContent = '+' + points + ' pts · +3 ✦ (' + TrailSensory.multiplier(streak) + 'x Streak!)';
       this.popupLife = .9;
       this.popup.hidden = false;
-      if (zone) this.announce('Entering ' + zone + '…');
+      if(deferBiome&&zone){this.pendingZone=this.state.zone;this.state.zone=previousZone;}
+      else if (zone) this.announce('Entering ' + zone + '…');
       else if (streak % 5 === 0) this.announce('✦ ' + streak + ' in a row! Trailblazer!');
       SoundFX.correct(streak);
+    }
+    finishBiome() {
+      if(this.pendingZone!==null){this.state.zone=this.pendingZone;this.pendingZone=null;}
+      if(this.state.zone===2)window.CampOutpost?.reachedNight();
+      this.announce('Entering '+TrailSensory.ZONES[this.state.zone].name+'… Campfire shield!');
     }
     wrong() { this.state.wrong(); this.popupLife = 0; SoundFX.wrong(); }
     announce(text) { this.toast.textContent = text; this.toastLife = 3; this.toast.hidden = false; }

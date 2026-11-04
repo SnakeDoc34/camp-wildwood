@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict'),R=require('./outpost-engine.js'),G=require('./gate-engine.js');
+const legacy=[{coins:500,facts:{'6x7':{correct:20}},trail:{gateCorrectTotal:9}},{coins:20},{coins:0}];
+let save=R.load(null,legacy,0),s=save.players[0];
+assert.equal(s.goldBalance,500);assert.equal(s.totalGold,500);assert.equal(s.factMastery['6x7'],20);
+assert.equal(R.buy(s,'stetson'),true);assert.equal(s.goldBalance,350);assert.equal(s.totalGold,500);
+assert.equal(R.buy(s,'stetson'),true);assert.equal(s.goldBalance,350,'duplicate purchase is free');
+assert.equal(R.buy(s,'golden-eagle'),false);assert.equal(R.equip(s,'companion','golden-eagle'),false);
+assert.equal(R.equip(s,'hat','stetson'),true);assert.equal(R.equip(s,'companion','stetson'),false);
+R.wallet(s,400);assert.equal(s.totalGold,550);R.wallet(s,100);assert.equal(s.totalGold,550,'spending never removes lifetime earnings');
+R.recall(s,7,6,5);assert.equal(s.factMastery['6x7'],21);assert.equal(s.pendingBoss,true);assert.equal(s.nextBossAt,20);
+assert.deepEqual(R.badges(s),['first-spark']);assert.deepEqual(R.badges(s),[],'one-time badges');
+R.startBoss(s);s.campfire.prompt={a:6,b:7,values:[40,42,48]};
+let res=R.bossAnswer(s,1);assert.equal(res.gold,50);assert.equal(s.campfire.logs,1);
+assert.equal(R.bossAnswer(s,1),null,'same answer cannot award twice');
+let restored=R.load(JSON.parse(JSON.stringify(R.snapshot(save))),legacy,0).players[0];
+assert.equal(restored.campfire.logs,1);assert.equal(restored.campfire.prompt,null);
+assert.equal(restored.factMastery['6x7'],22);assert.equal(restored.equippedGear.hat,'stetson');
+for(let i=1;i<5;i++){R.tickBoss(restored,.5);restored.campfire.prompt={a:6,b:7,values:[40,42,48]};assert.equal(R.bossAnswer(restored,1).gold,50);}
+assert.equal(restored.campfire.logs,5);assert.equal(R.tickBoss(restored,.01),true);
+restored.campfire.prompt={a:6,b:7,values:[40,42,48]};assert.equal(R.bossAnswer(restored,1),null,'five-log cap');
+R.finishBoss(restored);assert.equal(restored.pendingBoss,false);assert.equal(R.startBoss(restored),null);
+assert.equal(restored.correctGates,10,'bonus facts do not advance gate schedule');
+assert.equal(restored.highStreak,5,'bonus taps do not inflate gate streaks');
+const timeout=R.normalize({pendingBoss:true});R.startBoss(timeout);for(let i=0;i<120;i++)R.tickBoss(timeout,.1);assert.ok(timeout.campfire.remaining<.0001);assert.equal(R.tickBoss(timeout,.1),true);
+timeout.campfire.prompt={a:2,b:5,values:[10,12,7]};assert.equal(R.bossAnswer(timeout,0),null);
+const wrong=R.normalize({pendingBoss:true});R.startBoss(wrong);wrong.campfire.prompt={a:2,b:5,values:[10,12,7]};assert.equal(R.bossAnswer(wrong,2).gold,0);assert.equal(wrong.campfire.logs,0);assert.equal(wrong.campfire.prompt,null);
+const all=R.normalize({totalGold:1000,highStreak:15,reachedNight:true,factMastery:{'6x7':25}});
+assert.equal(R.badges(all).length,5);R.buy(all,'golden-crown');assert.equal(all.totalGold,1000);assert.ok(all.badges.includes('gold-prospector'));
+const malformed=R.normalize({goldBalance:-100,unlockedItems:['unknown'],equippedGear:{hat:'headlamp'},campfire:{logs:500}});
+assert.equal(malformed.goldBalance,0);assert.equal(malformed.equippedGear.hat,null);assert.deepEqual(malformed.unlockedItems,['pinecone-dust']);
+assert.equal(save.players[1].goldBalance,20);save.activeProfile=1;
+const reload=R.load(JSON.parse(JSON.stringify(R.snapshot(save))),legacy,1);assert.equal(reload.players[0].goldBalance,100);assert.equal(reload.players[1].goldBalance,20,'runner slots remain separate');
+// Bonus prompts never consume the main retry deck, even across a campfire reload.
+const deck=new G.Deck('warm'),f=deck.next();deck.answer(f.values.findIndex(x=>x!==f.a*f.b));
+for(let i=0;i<5;i++)G.options(6,7);deck.next();deck.next();const retry=deck.next();assert.equal(retry.a,f.b);assert.equal(retry.b,f.a);
+console.log('Outpost migration, independent slots, purchases, cumulative earnings, one-time badges, campfire cap/timeout/reload and retry-spacing checks passed');

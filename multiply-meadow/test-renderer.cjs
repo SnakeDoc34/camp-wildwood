@@ -1,7 +1,7 @@
 // Exercise the GPU path even when the QA browser only offers Canvas2D.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
 const {State} = require('./sensory-state.js');
-let bound, vertices = 0, uploads = 0, creates = 0, depthWrite = true;
+let bound, vertices = 0, uploads = 0, creates = 0, depthWrite = true, lampStrength = 0;
 const gl = new Proxy({
   createBuffer: () => { creates++; return {bytes: 0}; },
   bindBuffer: (_, b) => { bound = b; },
@@ -11,6 +11,7 @@ const gl = new Proxy({
   getProgramParameter: () => true, getUniformLocation: (_, n) => n, getAttribLocation: () => 0,
   uniformMatrix4fv: (_, __, a) => assert.ok(Array.from(a).every(Number.isFinite)),
   uniform3fv: (_, a) => assert.ok(Array.from(a).every(Number.isFinite)),
+  uniform1f: (name, value) => { if (name === 'lampStrength') lampStrength = value; },
   drawArrays: (_, __, n) => { assert.ok(n * 36 <= bound.bytes); vertices += n; },
   depthMask: value => { depthWrite = value; }
 }, {get: (o, k) => k in o ? o[k] : /^[A-Z_]+$/.test(k) ? 1 : () => {}});
@@ -37,4 +38,8 @@ for (let i = 0; i < 100; i++) {
 }
 assert.equal(creates, allocations, 'particle buffer allocated once, not each frame');
 assert.ok(uploads > 1);
+scene.outpostGear={hat:'headlamp',trailEffect:'golden-sparks',companion:'golden-eagle'};
+scene.sensory.reset(0);scene.render();assert.equal(lampStrength,0);
+scene.sensory.reset(20);scene.render();assert.equal(lampStrength,2.8,'equipped headlamp lights the night');
+scene.outpostGear.hat=null;scene.render();assert.equal(lampStrength,0,'unequipping removes surface light');
 console.log('GPU course culling, transforms, transparency and reusable particle-buffer bounds passed');
