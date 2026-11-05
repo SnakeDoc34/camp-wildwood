@@ -24,7 +24,7 @@ Every ten correct normal gates across short runs queues a campfire. Normal gate 
 
 The remaining time, prompt and credited log count persist. Reloading or leaving cannot replay already rewarded answers. An unfinished event resumes at the beginning of the next trail. Pause, hidden tabs and the open Outpost stop its game clock; closing the shop preserves a pre-existing manual pause.
 
-After an ember finale, the next biome fades in and a four-second shield grants a modest speed boost without exceeding the 13-unit gate-speed ceiling. New gates still get a full 3.4-second reading window. The next vine snag during the shield shows the correction and resets the streak but does not slow forward movement. Campfire answers add to practice counts, not normal gate streaks or scheduled mastery stages. Finishing a full trail also retains daily and weekly gold rewards.
+After an ember finale, the next biome fades in and a four-second shield grants a modest speed boost without exceeding the 13-unit gate-speed ceiling. New gates get the current reading window: 3.4 seconds initially, with 5–8 seconds of assistance in v2.2.1. See FLOW_QA.md. The next vine snag during the shield shows the correction and resets the streak but does not slow forward movement. Campfire answers add to practice counts, not normal gate streaks or scheduled mastery stages. Finishing a full trail also retains daily and weekly gold rewards.
 
 ## QA
 
@@ -33,3 +33,4 @@ Run all `test-*.cjs` files with Node. Added tests cover migration, independent s
 Browser QA used the actual application in Chrome at 768×1024, 1024×768, 390×844 and 1280×800 frame sizes. Checked shop/badge layout, no horizontal overflow, modal scrolling, purchase persistence, manual pause restoration, a tenth-gate event, +50-per-log credit, timer expiry, saved bonus recovery, the five-log finale, Night Owl, slot switching, and reset. Preview fixture pages are excluded from publication. Actual vertex and fragment shaders compiled and linked in an OpenGL ES 2 Mesa context.
 
 Physical iPad Safari touch behavior, iOS audio output and device frame rates remain unverified. The cloud browser provides Canvas fallback; frame-size checks do not replace testing on an iPad. Existing pixel-density caps, course culling, fixed particle pools, short-lived audio voices and cached campfire HUD updates limit overhead.
+

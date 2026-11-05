@@ -2,25 +2,28 @@
   'use strict';
   const G=GateMath,H=GateHost,S=H.scene,juice=new GateJuice(S),holds=new Set();
   let active=false,paused=false,completed=false,deck,fact,mode=localStorage.getItem('gate-mode')||'warm';
-  let streak=0,count=0,score=0,recover=0,gateZ=0,speed=10,travel=0,lastZ=0,protectedRecovery=false;
+  let streak=0,count=0,score=0,recover=0,gateZ=0,speed=10,travel=0,lastZ=0,protectedRecovery=false,pace,runDialog=null,correctCount=0,bestStreak=0; 
   const isPaused=()=>paused||holds.size>0;
   const boss=new CampfireRound(S,juice,()=>{lastZ=S.z;if(count>=18)complete();else spawn();});
   if(!G.MODES[mode])mode='warm';
   const selector=document.createElement('label');selector.className='gate-selector';
-  selector.innerHTML='Trail Mode <select id="gate-mode">'+Object.entries(G.MODES).map(([k,m])=>'<option value="'+k+'">'+m.name+'</option>').join('')+'</select>';
-  document.querySelector('header').append(selector);selector.querySelector('select').value=mode;
+  selector.innerHTML='Choose a Trail <select id="gate-mode">'+Object.entries(G.MODES).map(([k,m])=>'<option value="'+k+'">'+m.name+' · '+m.tables.join(', ')+'</option>').join('')+'</select>';
+  placeSelector();selector.querySelector('select').value=mode;
   selector.onchange=e=>{mode=e.target.value;localStorage.setItem('gate-mode',mode);};
   const layer=document.createElement('div');layer.id='gate-layer';layer.hidden=true;document.body.append(layer);
+  function placeSelector(){(document.querySelector('#trail-mode-home')||document.querySelector('header')).append(selector);}
   function pauseLabel(){const b=document.querySelector('#gate-pause');if(b)b.textContent=paused?'Resume':'Pause';juice.pause(isPaused());}
   function spawn(){
     if(CampOutpost.current().pendingBoss){boss.start(mode);return;}
-    fact=deck.next();speed=Math.min(13,G.speed(streak)+(S.shieldTime>0?.7:0));
-    S.targetSpeed=S.speed=speed;gateZ=S.z+speed*G.readSeconds;S.gateSet={z:gateZ,values:fact.values};
+    fact=deck.next();const timing=pace.settings(streak,S.shieldTime>0);speed=timing.speed;
+    S.targetSpeed=S.speed=speed;gateZ=S.z+speed*timing.readSeconds;S.gateSet={z:gateZ,values:fact.values};
     document.querySelector('#gate-equation').textContent=fact.a+' × '+fact.b+' = ?';
     document.querySelector('#gate-tip').hidden=true;
     document.querySelector('#gate-multiplier').textContent=TrailSensory.multiplier(streak)+'x · '+streak+' streak';
     document.querySelector('#gate-counter').textContent=(count+1)+' / 18 gates';
-    document.querySelectorAll('.gate-number').forEach((el,i)=>el.textContent=fact.values[i]);H.save();
+    document.querySelectorAll('.gate-number').forEach((el,i)=>el.textContent=fact.values[i]);
+    document.querySelectorAll('[data-lane] strong').forEach((el,i)=>el.textContent=fact.values[i]);
+    document.querySelector('#gate-pace').textContent=(pace.level?'Extra thinking time · ':'Choose your answer · ')+timing.readSeconds+' seconds';H.save();
   }
   function choose(i){
     if(!active||isPaused()||recover>0||boss.active||completed)return;
@@ -28,34 +31,34 @@
     document.querySelectorAll('[data-lane]').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
   }
   function finish(){
-    if(!active)return;active=false;boss.cancel();holds.clear();S.gateUpdate=null;S.onGateProjection=null;S.gateSet=null;S.shieldTime=0;
-    S.setState('home');juice.stop();layer.hidden=true;H.save();H.exit();
+    if(!active)return;active=false;closeRunDialog();boss.cancel();holds.clear();S.gateUpdate=null;S.onGateProjection=null;S.gateSet=null;S.shieldTime=0;
+    S.setState('home');juice.stop();layer.hidden=true;H.save();H.exit();window.scrollTo({top:0,behavior:'auto'});document.querySelector('#start')?.focus();
   }
   function start(){
     if(active)return;
     H.enter();active=true;paused=completed=false;holds.clear();streak=count=score=recover=travel=0;protectedRecovery=false;
     S.setState('question');S.z=8;S.lane=S.x=S.shieldTime=0;S.stepJob=S.flyJob=S.adversityJob=null;lastZ=S.z;
-    const p=H.profile();p.trail.gateQueues=p.trail.gateQueues||{};
+    const p=H.profile();pace=new G.Pace(p.trail.gatePace);correctCount=bestStreak=0;S.gaitTime=0;p.trail.gateQueues=p.trail.gateQueues||{};
     deck=new G.Deck(mode,p.facts,Math.random,p.trail.gateQueues[mode]||(p.trail.gateQueues[mode]=[]));
     selector.querySelector('select').disabled=true;layer.hidden=false;
-    layer.innerHTML='<div class="gate-top"><button id="gate-exit">Finish trail</button><button id="gate-outpost"><span class="shop-long">Outpost </span>⛺ · ✦ <b data-trail-wallet></b></button><span id="gate-counter"></span><button id="gate-mute" aria-label="Toggle sound">♪ Off</button><button id="gate-pause">Pause</button></div><div class="equation-wood"><small>'+G.MODES[mode].name+'</small><strong id="gate-equation"></strong><span id="gate-multiplier">1x</span></div><div class="gate-read">Steer through the correct answer · ← → / A D / 1 2 3</div><div id="gate-tip" role="status" hidden></div>'+[0,1,2].map(i=>'<div class="gate-number" data-number="'+i+'"></div>').join('')+'<div class="gate-touch">'+['LEFT','CENTER','RIGHT'].map((n,i)=>'<button data-lane="'+i+'" aria-label="Choose '+n.toLowerCase()+' lane" aria-pressed="'+(i===1)+'">'+(i+1)+' · '+n+'</button>').join('')+'</div><div id="gate-score">0 points</div><span class="run-version">v2.2.0</span>';
-    layer.querySelectorAll('[data-lane]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();choose(+b.dataset.lane);});
-    juice.start(p);document.querySelector('#gate-exit').onclick=finish;document.querySelector('#gate-outpost').onclick=CampOutpost.open;
-    document.querySelector('#gate-pause').onclick=()=>{paused=!paused;pauseLabel();};
+    layer.innerHTML='<div class="gate-top"><button id="gate-exit">Main Menu</button><button id="gate-outpost"><span class="shop-long">Outpost </span>⛺ · ✦ <b data-trail-wallet></b></button><span id="gate-counter"></span><button id="gate-mute" aria-label="Toggle sound">♪ Off</button><button id="gate-pause">Pause</button></div><div class="equation-wood"><small>'+G.MODES[mode].name+'</small><strong id="gate-equation"></strong><span id="gate-multiplier">1x</span></div><div class="gate-read"><span id="gate-pace"></span><small>← → / A D / 1 2 3 · swipe or tap a number</small></div><div id="gate-tip" role="status" hidden></div>'+[0,1,2].map(i=>'<div class="gate-number" data-number="'+i+'"></div>').join('')+'<div class="gate-touch">'+['LEFT','CENTER','RIGHT'].map((n,i)=>'<button data-lane="'+i+'" aria-label="Choose '+n.toLowerCase()+' lane" aria-pressed="'+(i===1)+'">'+'<small>'+(i+1)+' · '+n+'</small><strong></strong></button>').join('')+'</div><div id="gate-score">0 points</div><span class="run-version">v2.2.1</span>';
+    layer.querySelectorAll('[data-lane]').forEach(b=>b.onclick=()=>choose(+b.dataset.lane));
+    juice.start(p);document.querySelector('#gate-exit').onclick=()=>showRunDialog('leave');document.querySelector('#gate-outpost').onclick=CampOutpost.open;
+    document.querySelector('#gate-pause').onclick=()=>showRunDialog('pause');
     S.gateUpdate=dt=>{
       if(isPaused()){
-        if(completed&&!holds.size){S.clock+=dt;juice.update(dt,S.lane,streak);}
+        if(completed&&!holds.has('outpost')){S.clock+=dt;juice.update(dt,S.lane,streak);}
         return;
       }
       juice.update(dt,S.lane,streak);S.clock+=dt;
       if(boss.active){boss.update(dt);return;}
       S.shieldTime=Math.max(0,(S.shieldTime||0)-dt);
       const duration=Math.min(dt,recover>0?recover:Math.max(0,(gateZ-S.z)/speed));
-      S.speed=speed*(recover>0&&!protectedRecovery?.4:1);S.z+=S.speed*duration;
+      S.speed=speed*(recover>0&&!protectedRecovery?.4:1);S.z+=S.speed*duration;S.gaitTime+=duration*11*S.speed/10;
       travel+=S.z-lastZ;lastZ=S.z;S.x+=(S.lane*1.8-S.x)*(1-Math.exp(-12*dt));
       if(recover>0){
         recover-=duration;S.panicYaw=Math.sin(recover*16)*.08;
-        if(recover<=.00001){S.panicYaw=0;if(count>=18)complete();else spawn();}
+        if(recover<=.00001){recover=0;S.panicYaw=0;if(count>=18)complete();else spawn();}
         return;
       }
       if(S.z>=gateZ-.001)hit();
@@ -75,9 +78,9 @@
   function hit(){
     const lane=Math.max(0,Math.min(2,Math.round(1-S.x/1.8))),res=deck.answer(lane);if(!res)return;
     count++;const p=H.profile(),r=MeadowEngine.record(p,MeadowEngine.key(res.a,res.b)),today=MeadowEngine.day();
-    r.attempts++;r.lastDay=today;
+    r.attempts++;r.lastDay=today;pace.record(res.ok);p.trail.gatePace=pace.snapshot();
     if(res.ok){
-      streak++;const points=100*TrailSensory.multiplier(streak);score+=points;p.coins+=3;r.correct++;
+      streak++;correctCount++;bestStreak=Math.max(bestStreak,streak);const points=100*TrailSensory.multiplier(streak);score+=points;p.coins+=3;r.correct++;
       CampOutpost.correct(res.a,res.b,streak);
       juice.correct(gateZ,Math.round(S.x/1.8)*1.8,streak,points,CampOutpost.current().pendingBoss);
       if(r.lastAdvance!==today&&r.due<=today){r.stage=Math.min(5,r.stage+1);r.lastAdvance=today;r.due=today+MeadowEngine.INTERVALS[r.stage];}
@@ -86,11 +89,25 @@
     if(d.count>=18&&!d.bonus){d.bonus=true;p.coins+=15;}
     document.querySelector('#gate-score').textContent=score+' points · '+Math.round(travel)+' m · '+count+' / 18 gates';H.save();
     if(!res.ok){
-      recover=1.2;protectedRecovery=S.shieldTime>0;if(protectedRecovery)S.shieldTime=0;
+      recover=pace.settings().reviewSeconds;protectedRecovery=S.shieldTime>0;if(protectedRecovery)S.shieldTime=0;
       S.gateSet=null;document.querySelector('#gate-multiplier').textContent='1x · fresh start';
       const tip=document.querySelector('#gate-tip');tip.textContent='🌿 Trail Tip: '+res.a+' × '+res.b+' = '+res.correct+'!'+(protectedRecovery?' Shield caught that vine!':'');tip.hidden=false;
     }else if(CampOutpost.current().pendingBoss)boss.start(mode);
     else if(count>=18)complete();else spawn();
+  }
+  function closeRunDialog(){if(runDialog){const d=runDialog;runDialog=null;d.close();d.remove();}holds.delete('menu');}
+  function resume(){closeRunDialog();if(!active||completed)return;paused=false;S.resumeFrame=true;pauseLabel();}
+  function showRunDialog(kind){
+    if(!active||runDialog)return;paused=true;holds.add('menu');pauseLabel();
+    const done=kind==='complete';
+    const d=runDialog=document.createElement('dialog');d.className='trail-flow-dialog';d.setAttribute('aria-labelledby','trail-flow-title');
+    d.innerHTML=done?
+      '<span class="finish-medal" aria-hidden="true">🏁</span><p class="flow-eyebrow">ALL 18 GATES FINISHED</p><h2 id="trail-flow-title">You did it, trailblazer!</h2><div class="finish-stats"><span><b>'+correctCount+' / 18</b>correct answers</span><span><b>'+bestStreak+'</b>best streak</span><span><b>'+score+'</b>points</span></div><p>Your gold, gear and learning are saved.</p><p class="flow-note">'+(correctCount<18?'Missed facts will come back for practice. Take a break and try again later.':'Great remembering! A little practice again another day helps it stick.')+'</p><button id="trail-home" class="gold-button">Back to Main Menu</button><button id="trail-shop" class="outline-button">Visit the Outpost ⛺</button>':
+      '<p class="flow-eyebrow">TAKE YOUR TIME</p><h2 id="trail-flow-title">'+(kind==='leave'?'Back to Main Menu?':'Trail paused')+'</h2><p>Your gold and learning are saved. '+(boss.active?'Your campfire will wait for you.':'Finish all 18 gates to complete this trail.')+'</p><button id="trail-continue" class="gold-button">Keep Running</button><button id="trail-home" class="outline-button">Back to Main Menu</button>';
+    document.body.append(d);d.querySelector('#trail-home').onclick=finish;
+    if(done)d.querySelector('#trail-shop').onclick=CampOutpost.open;else d.querySelector('#trail-continue').onclick=resume;
+    d.addEventListener('cancel',e=>{e.preventDefault();if(done)finish();else resume();});
+    d.showModal();d.querySelector(done?'#trail-home':'#trail-continue').focus();
   }
   function complete(){
     const p=H.profile();p.trail.visits[MeadowEngine.day()]=true;p.trail.gateBests=p.trail.gateBests||{};
@@ -99,12 +116,13 @@
     if(days.length>=3&&today-(p.trail.lastWeekAward??-100000)>=7){p.coins+=40;p.trail.lastWeekAward=today;}
     S.gateSet=null;S.speed=0;completed=paused=true;juice.pause(true);
     document.querySelector('#gate-equation').textContent='Trail complete!';
-    const tip=document.querySelector('#gate-tip');tip.textContent=score+' points · '+G.MODES[mode].name+' · Great practice!';tip.hidden=false;
+    document.querySelector('#gate-tip').hidden=true;
+    document.querySelector('.gate-touch').hidden=true;showRunDialog('complete');
     document.querySelector('#gate-pause').hidden=true;H.save();
   }
-  window.MathGates={start,finish,isPaused,get active(){return active;},hold(reason,value){if(value)holds.add(reason);else holds.delete(reason);if(active)pauseLabel();}};
+  window.MathGates={start,finish,isPaused,placeSelector,get active(){return active;},hold(reason,value){if(value)holds.add(reason);else holds.delete(reason);if(active)pauseLabel();}};
   window.addEventListener('keydown',e=>{
-    if(!active||holds.has('outpost')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(!active||(holds.has('outpost')||holds.has('menu'))||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
     if(boss.active){if(/^[123]$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();boss.answer(+e.key-1);}return;}
     let i;if(['ArrowLeft','a','A'].includes(e.key))i=Math.max(0,1-S.lane-1);
     if(['ArrowRight','d','D'].includes(e.key))i=Math.min(2,1-S.lane+1);
@@ -117,3 +135,4 @@
   layer.addEventListener('pointercancel',()=>origin=null);
   document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){paused=true;pauseLabel();H.save();}});
 })();
+

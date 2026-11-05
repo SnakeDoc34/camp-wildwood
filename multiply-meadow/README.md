@@ -1,4 +1,6 @@
-# Current game: v2.2.0 · Math Gates, Outpost & Campfire
+# Current game: v2.2.1 · Math Gates, Outpost & Campfire
+
+See [FLOW_QA.md](FLOW_QA.md) for the v2.2.1 navigation, protected reset, adaptive pace and retry fixes.
 
 The current default run uses the three-lane Math Gates engine and the persistent Outpost economy. See [OUTPOST.md](OUTPOST.md) for save migration, gear, badges, campfire rules and current QA limits, and [SENSORY.md](SENSORY.md) for the underlying renderer/audio work. The older release notes below describe earlier gameplay modes; the in-game Grown-ups page describes the current default rules.
 
@@ -92,4 +94,5 @@ Validation adds `node test-action.cjs`: ring collisions and scoring, reaction sp
 - Mobile bottom navigation, safe-area spacing, larger ride controls, pause/resume rides, fitting-room preview and home-screen standalone manifest. No offline support is claimed.
 - Fixed graphics quality persistence across scene mounts, resumed-tab animation jumps, gestures triggering outside the trail canvas, and phone scrolling back to the next question.
 - QA: all 61 checks across five Node test files pass. Browser tested desktop and a 390px phone iframe; no horizontal overflow in the locker. Reset cancel/disabled confirmation reviewed in browser; actual reset and profile isolation tested with independent dummy profiles. Physical-device performance remains to be assessed on the target phone.
+
 
