@@ -25,8 +25,9 @@ function harness(){
   vm.runInNewContext(fs.readFileSync(__dirname+'/gate-play.js','utf8'),context);
   const game=window.MathGates;game.start();
   function fact(){return ids.get('gate-equation').textContent.match(/\d+/g).map(Number);}
-  function pass(ok){const f=fact(),gate=scene.gateSet,answer=f[0]*f[1],i=gate.values.findIndex(v=>ok?v===answer:v!==answer);doc.querySelectorAll('[data-lane]')[i].onclick();let elapsed=0;while(scene.gateSet===gate&&elapsed<12){scene.gateUpdate(.01);elapsed+=.01;}assert.ok(elapsed<12,'gate collision reached');while(!scene.gateSet&&!ids.has('trail-home')&&elapsed<20){scene.gateUpdate(.01);elapsed+=.01;}return f;}
-  return {game,scene,p,ids,doc,window,pass,fact,get focused(){return focused;},get exited(){return exited;}};
+  function travel(){const gate=scene.gateSet;let elapsed=0;while(scene.gateSet===gate&&elapsed<12){scene.gateUpdate(.01);elapsed+=.01;}assert.ok(elapsed<12,'gate collision reached');while(!scene.gateSet&&!ids.has('trail-home')&&elapsed<20){scene.gateUpdate(.01);elapsed+=.01;}}
+  function pass(ok){const f=fact(),answer=f[0]*f[1],i=scene.gateSet.values.findIndex(v=>ok?v===answer:v!==answer);doc.querySelectorAll('[data-lane]')[i].onclick();travel();return f;}
+  return {game,scene,p,ids,doc,window,pass,travel,fact,get focused(){return focused;},get exited(){return exited;}};
 }
 assert.equal(new G.Pace(null).level,0);assert.equal(new G.Pace({level:999}).level,3);
 const pace=new G.Pace();assert.equal(pace.settings().readSeconds,3.4);
@@ -50,9 +51,32 @@ assert.equal(full.focused.id,'trail-home','completed trail focuses obvious main 
 assert.equal(full.scene.speed,0);const endZ=full.scene.z;full.scene.gateUpdate(20);assert.equal(full.scene.z,endZ);
 assert.equal(full.p.coins,69,'completion rewards exactly once');assert.ok(full.p.trail.gateBests.warm>0);
 full.ids.get('trail-home').onclick();assert.equal(full.exited,1);assert.equal(full.game.active,false);assert.equal(full.scene.gateUpdate,null);
+function putCorrectIn(h, lane) {
+  const [a,b]=h.fact(),values=h.scene.gateSet.values;
+  const i=values.indexOf(a*b);
+  [values[i],values[lane]]=[values[lane],values[i]];
+}
+const idle=harness();
+for(let i=0;i<18;i++){putCorrectIn(idle,1);idle.travel();}
+assert.equal(idle.p.coins,0,'idle runner earns no gold even if every occupied lane is correct');
+assert.deepEqual(idle.p.facts,{});
+assert.deepEqual(idle.p.daily,{});
+assert.deepEqual(idle.p.trail.visits,{});
+assert.equal(idle.p.trail.gateBests,undefined);
+const center=harness();
+for(let i=0;i<2;i++){
+  putCorrectIn(center,1);
+  center.doc.querySelectorAll('[data-lane]')[1].onclick();
+  center.travel();
+  assert.equal(center.doc.querySelectorAll('[data-lane]')[1]['aria-pressed'],'false','each gate clears the answer');
+}
+assert.equal(center.p.coins,6,'an explicit repeat selection is credited');
+putCorrectIn(center,1);
+center.travel();
+assert.equal(center.p.coins,6,'prior selections cannot answer a new gate');
 // A due retry survives closing/reloading while its gate is still approaching.
 let queue=[],deck=new G.Deck('warm',{},Math.random,queue),f=deck.next();deck.answer(f.values.findIndex(v=>v!==f.a*f.b));
 for(let i=0;i<2;i++){const q=deck.next();deck.answer(q.values.indexOf(q.a*q.b));}
 const due=deck.next();assert.equal(due.a,f.b);assert.equal(queue.length,1,'active unanswered retry stays saved');
 queue=JSON.parse(JSON.stringify(queue));deck=new G.Deck('warm',{},Math.random,queue);const again=deck.next();assert.equal(again.a,f.b);assert.equal(again.b,f.a);deck.answer(again.values.indexOf(again.a*again.b));assert.equal(queue.length,0);
-console.log('Adaptive travel windows, gradual recovery, runtime pause/menu/completion, single rewards and interrupted retry persistence passed');
+console.log('Adaptive pace, navigation, single rewards, explicit gate answers and interrupted retry persistence passed');

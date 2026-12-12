@@ -14,7 +14,7 @@
         const a = noise.getChannelData(0);
         for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
       }
-      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') return ctx.resume().catch(() => {});
     } catch { /* Audio is optional, including on browsers without Web Audio. */ }
   }
   function stop() {
@@ -62,12 +62,16 @@
       tone(82, ctx.currentTime, .14, 'sine', .06, 55);
     }
   }
+  async function preview() {
+    await unlock();
+    if (!muted && ctx?.state === 'running' && !document.hidden) correct(1);
+  }
   function setMuted(value) {
     muted = !!value;
     if (muted) stop(); else unlock();
     return muted;
   }
-  window.SoundFX = {unlock, correct, lane, wrong, setMuted,
+  window.SoundFX = {unlock, correct, lane, wrong, preview, setMuted,
     get muted() { return muted; }, get voiceCount() { return voices.size; }};
   // Capture the first real gesture, including when mute was restored from a profile.
   window.addEventListener('pointerdown', unlock, {capture: true, passive: true});

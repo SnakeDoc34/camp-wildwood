@@ -1,8 +1,12 @@
-# Current game: v2.2.1 · Math Gates, Outpost & Campfire
+# Current game: v2.2.2 · Finals Focus and Math Gates
 
 See [FLOW_QA.md](FLOW_QA.md) for the v2.2.1 navigation, protected reset, adaptive pace and retry fixes.
 
-The current default run uses the three-lane Math Gates engine and the persistent Outpost economy. See [OUTPOST.md](OUTPOST.md) for save migration, gear, badges, campfire rules and current QA limits, and [SENSORY.md](SENSORY.md) for the underlying renderer/audio work. The older release notes below describe earlier gameplay modes; the in-game Grown-ups page describes the current default rules.
+Finals Focus is the untimed first option. It defaults to the 2s, 3s, 4s, 5s and 10s with adjustable tables for each runner. Typed facts, optional strategy clues, delayed retries and two rotating application questions lead to a short report. A fact blooms after independent recall on two dates. The bridge and lantern projects award one piece per day for completing a mission. Existing runner backups include this progress.
+
+Start Trail opens the three-lane Math Gates run with the existing Outpost economy. Each gate requires a new deliberate lane choice. Unanswered gates return for review and do not earn score, gold or recall credit. The sound button beside Finals Focus plays a sample when enabled and remembers the choice for each runner.
+
+See [OUTPOST.md](OUTPOST.md) for gear and campfire rules, and [SENSORY.md](SENSORY.md) for the renderer and audio. The older release notes below describe earlier modes.
 
 ---
 

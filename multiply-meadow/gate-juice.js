@@ -5,13 +5,19 @@
   const syncSound = () => {
     const muted = !H.profile().sound;
     SoundFX.setMuted(muted);
-    for (const button of document.querySelectorAll('#audio, #gate-mute')) {
-      button.textContent = muted ? '♪ Off' : '♫ On';
+    for (const button of document.querySelectorAll('#audio, #gate-mute, [data-trail-sound]')) {
+      button.textContent = button.hasAttribute('data-trail-sound') ? (muted ? 'Sound off' : 'Sound on') : (muted ? '♪ Off' : '♫ On');
       button.setAttribute('aria-label', muted ? 'Turn sounds on' : 'Turn sounds off');
       button.setAttribute('aria-pressed', String(!muted));
     }
   };
-  const toggleSound = () => { H.profile().sound = !H.profile().sound; H.save(); syncSound(); };
+  const toggleSound = () => {
+    H.profile().sound = !H.profile().sound;
+    H.save();
+    syncSound();
+    if (H.profile().sound) SoundFX.preview();
+  };
+  window.TrailSound = {sync: syncSound, toggle: toggleSound};
   document.querySelector('#audio').onclick = toggleSound;
   document.querySelector('#profile').addEventListener('change', syncSound);
   syncSound();
