@@ -83,7 +83,7 @@
   function hit(){
     const res=deck.answer(chosenLane);if(!res)return;
     count++;const p=H.profile(),today=MeadowEngine.day();
-    if(res.submitted){
+    if(res.submitted){window.recordFamilyAnswer?.("Multiplication",Math.min(res.a,res.b)+" × "+Math.max(res.a,res.b),res.ok);
       const r=MeadowEngine.record(p,MeadowEngine.key(res.a,res.b));
       r.attempts++;r.lastDay=today;
       if(res.ok){
