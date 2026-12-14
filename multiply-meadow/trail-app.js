@@ -49,7 +49,7 @@ function nextRide(){const next=T.RIDES.find(r=>r.at>run.session.streak);if(!next
 function strategy(a,b){let small=Math.min(a,b),big=Math.max(a,b),txt;if(!small)txt='Zero groups, or groups of zero, make zero altogether.';else if(small===1)txt='One group of '+big+' is '+big+'.';else if(small===2)txt='Double '+big+': '+big+' + '+big+' = '+a*b+'.';else if(a===9||b===9){let n=a===9?b:a;txt='Ten groups, minus one: (10 × '+n+') − '+n+' = '+a*b+'.';}else if(a===10||b===10)txt='Count the tens: '+small+' groups of 10 make '+a*b+'.';else{let split=small>5?5:small-1;txt='Use two easier facts: ('+split+' × '+big+') + ('+(small-split)+' × '+big+') = '+a*b+'.';}return '<div class="hint"><b>COACH’S TIP</b><br>'+txt+'<div class="hint-scroll">'+(small?'<div class="dots" style="grid-template-columns:repeat('+big+',8px)" role="img" aria-label="'+small+' rows of '+big+' dots">'+'<i></i>'.repeat(a*b)+'</div>':'')+'</div>'+a+' groups of '+b+'. Reversing the factors gives the same total.</div>';}
 function play(){if(!run)return;if(phase==='dash'){dashUI();return;}if(phase==='setback'){setbackUI();return;}const {a,b}=current,nr=nextRide();ui.innerHTML=hud()+'<div class="play-layout '+(feedback?'feedback-mode':'')+'"><section class="question-panel"><div class="q-top"><span>'+ (feedback?'CHECKPOINT REVIEW':'RECALL CHECKPOINT')+'</span><span>CARD '+(run.turn+(feedback?0:1))+' / 18</span></div><div class="progress" style="margin-top:12px"><i style="width:'+run.turn/18*100+'%"></i></div><form id="math" novalidate><label for="answer" class="sr-only">What is '+a+' times '+b+'?</label><div class="equation"><span>'+a+'</span><span class="op">×</span><span>'+b+'</span><span class="op">=</span>'+(feedback?'<span style="color:var(--gold)">'+a*b+'</span>':'<input id="answer" inputmode="none" autocomplete="off" type="text" maxlength="3" placeholder="?">')+'</div>'+(feedback?'':timerMarkup()+'<div class="keypad">'+[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>'<button type="button" data-key="'+k+'" aria-label="'+(k==='C'?'Clear answer':k==='⌫'?'Delete last digit':k)+'">'+k+'</button>').join('')+'</div><button type="submit" class="gold-button">CHECK ANSWER <span>→</span></button><button id="hint" type="button" class="hint-btn">Need a strategy? Ask coach.</button>')+'</form><div id="hint-area">'+(current.hinted&&!feedback?strategy(a,b):'')+'</div>'+(feedback?'<div class="answer-feedback '+(feedback.independent?'':'correction')+'" role="status"><b>'+(feedback.independent?(feedback.ride?'BOOST UNLOCKED!':feedback.fast?'FLUENT RECALL!':'YES! KEEP BLAZING.'):(feedback.ok?'GOOD STRATEGY WORK.':'LET’S LEARN THIS ONE.'))+'</b>'+(feedback.independent?'+'+feedback.points+' points · +'+feedback.reward+' gold'+(feedback.timeBonus?' · +'+feedback.timeBonus+' quick-answer bonus':''):'Say it once: '+a+' times '+b+' is '+a*b+'. This fact returns after other cards.')+(feedback.setback?'<br>'+feedback.setback.icon+' '+feedback.setback.name+' −'+feedback.setback.lostMeters+' m. Take a breath. You can recover!':'')+(feedback.bonus?'<br>DAILY MISSION: +15 GOLD!':'')+'</div>'+(!feedback.independent?strategy(a,b):'')+ '<div class="auto-next"><p id="auto-label">Next stop automatically…</p><div class="auto-bar"><i id="auto-fill" style="width:100%"></i></div><button id="pause-next" type="button" class="outline-button" aria-pressed="false">PAUSE REVIEW Ⅱ</button></div>':'')+'<p class="micro" style="margin:12px 0 0">'+(run.speed?'Quick answers earn bonus points. Your answer still counts after the timer.':'Quick bonuses off. Use the timer as a friendly challenge.')+'</p></section><section class="trail-stage"><div class="trail-info"><aside class="track-callout">'+courseMap()+'</aside><div class="next-ride"><small>NEXT STREAK REWARD</small><b>'+nr.title+'</b><p>'+nr.text+'</p></div></div><div class="trail-view" aria-label="Running trail"></div><div class="trail-caption">'+boostCaption(nr.ride)+'</div>'+footing()+'</section></div>';
 mountScene();$('#finish').onclick=finish;if(feedback){$('#pause-next').onclick=toggleAuto;autoLabel();return;}
-const input=$('#answer');input.oninput=()=>{input.value=input.value.replace(/\D/g,'').slice(0,3);};document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{let k=b.dataset.key;if(k==='C')input.value='';else if(k==='⌫')input.value=input.value.slice(0,-1);else if(input.value.length<3)input.value+=k;});$('#hint').onclick=()=>{current.hinted=true;$('#hint-area').innerHTML=strategy(a,b);$('#hint').disabled=true;};$('#math').onsubmit=e=>{e.preventDefault();if(feedback||phase!=='question')return;if(!/^\d{1,3}$/.test(input.value)){toast('Type or tap a number first.');return;}feedback=run.answer(Number(input.value),elapsed());if(!feedback)return;clearInterval(timer);clearAuto();phase=feedback.ok?'step':'review';announce(feedback.independent?'Correct. '+run.session.streak+' in a row.':'The answer is '+a*b+'.');save();if(feedback.independent){sound();if(feedback.ride||feedback.bonus)confetti();}else sound(false);if(feedback.setback){beginSetback(feedback.setback);return;}play();const activeRun=run;if(feedback.ok){const done=()=>{if(run!==activeRun)return;updateMap(run.turn/18);if(feedback.independent)completeAuto(activeRun);else{phase='review';queueAuto(3500);}};if(!scene.ready){queueAuto(feedback.independent?1250:4750);return;}const distanceBefore=run.distance-feedback.stepMeters;if(scene.canvas.clientWidth<600)scene.canvas.scrollIntoView({block:'center',behavior:scene.reduced?'auto':'smooth'});scene.step(feedback.stepMeters,done,fraction=>{if(run!==activeRun)return;updateMap((run.turn-1+fraction)/18);if($('#live-distance'))$('#live-distance').textContent=Math.round(distanceBefore+feedback.stepMeters*fraction);if($('#auto-fill'))$('#auto-fill').style.width=(1-fraction)*100+'%';});}else queueAuto(4500);};if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});tickTimer();timer=setInterval(tickTimer,100);
+const input=$('#answer');input.oninput=()=>{input.value=input.value.replace(/\D/g,'').slice(0,3);};document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{let k=b.dataset.key;if(k==='C')input.value='';else if(k==='⌫')input.value=input.value.slice(0,-1);else if(input.value.length<3)input.value+=k;});$('#hint').onclick=()=>{current.hinted=true;$('#hint-area').innerHTML=strategy(a,b);$('#hint').disabled=true;};$('#math').onsubmit=e=>{e.preventDefault();if(feedback||phase!=='question')return;if(!/^\d{1,3}$/.test(input.value)){toast('Type or tap a number first.');return;}feedback=run.answer(Number(input.value),elapsed());if(!feedback)return;window.recordFamilyAnswer?.("Multiplication",Math.min(a,b)+" × "+Math.max(a,b),feedback.ok,!!feedback.hinted||!!(feedback.ok&&!feedback.independent),false,elapsed()*1000);clearInterval(timer);clearAuto();phase=feedback.ok?'step':'review';announce(feedback.independent?'Correct. '+run.session.streak+' in a row.':'The answer is '+a*b+'.');save();if(feedback.independent){sound();if(feedback.ride||feedback.bonus)confetti();}else sound(false);if(feedback.setback){beginSetback(feedback.setback);return;}play();const activeRun=run;if(feedback.ok){const done=()=>{if(run!==activeRun)return;updateMap(run.turn/18);if(feedback.independent)completeAuto(activeRun);else{phase='review';queueAuto(3500);}};if(!scene.ready){queueAuto(feedback.independent?1250:4750);return;}const distanceBefore=run.distance-feedback.stepMeters;if(scene.canvas.clientWidth<600)scene.canvas.scrollIntoView({block:'center',behavior:scene.reduced?'auto':'smooth'});scene.step(feedback.stepMeters,done,fraction=>{if(run!==activeRun)return;updateMap((run.turn-1+fraction)/18);if($('#live-distance'))$('#live-distance').textContent=Math.round(distanceBefore+feedback.stepMeters*fraction);if($('#auto-fill'))$('#auto-fill').style.width=(1-fraction)*100+'%';});}else queueAuto(4500);};if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});tickTimer();timer=setInterval(tickTimer,100);
 }
 function continueRun(){if(!run||phase!=='question'||!feedback)return;clearAuto();const ride=feedback?.ride;if(ride||(feedback.ok&&run.turn%6===0)){dashTravelStart=scene.z;dashDistanceStart=run.distance;phase='dash';scene.burst(ride,ride?.seconds||7);scene.onToken=event=>{run.score+=event.points;if($('#trail-status'))$('#trail-status').textContent='+'+event.points+' · '+(event.high?'SKY CREST!':'GOLD CREST!')+' · '+event.combo+' catches in a row';const sc=$('#score');if(sc)sc.textContent=run.score.toLocaleString();sound(true,true);};scene.onEnd=()=>{if(!run)return;run.distance=dashDistanceStart+Math.max(0,scene.z-dashTravelStart);afterDash();};render();return;}advance();}
 function afterDash(){if(run.turn>=18){finish();return;}advance();}
@@ -80,3 +80,49 @@ render();
 
 
 
+
+;(()=>{
+ if(typeof window==='undefined'||!window.crypto?.randomUUID)return
+ try{
+ const game='trail',base='study-sync-'+game,url='https://atlas-after-hours.drmcnew.chatgpt.site/submit'
+ const link=location.hash.match(/^#study=([\w-]{24})$/)
+ let code=localStorage.getItem(base)
+ const runner=document.querySelector('#profile')
+ if(!runner)return
+ if(link){
+ const slot=prompt("Which runner is playing? Enter the number for this child's profile. Only this runner will report.\n"+Array.from(runner.options,(o,i)=>(i+1)+'. '+o.textContent).join('\n'),String(Number(runner.value)+1))
+ if(!['1','2','3'].includes(slot))return
+ localStorage.setItem(base+'-runner',String(Number(slot)-1));code=link[1];history.replaceState(null,'',location.pathname+location.search);localStorage.setItem(base,code)}
+ if(!code)return
+ let sending=false
+ const pending=()=>Object.keys(localStorage).filter(k=>k.startsWith(base+':'))
+ const tag=document.createElement('button')
+ tag.type='button';tag.style.cssText='position:fixed;z-index:99999;bottom:4px;left:5px;font:600 12px system-ui;color:white;background:#12484a;border:1px solid #adf9df;border-radius:12px;padding:5px 9px;min-height:0;margin:0;width:auto;height:auto;box-shadow:none'
+ tag.onclick=()=>{if(confirm('Family reports are on for this game in this browser. Stop reporting and discard unsent results?')){localStorage.removeItem(base);pending().forEach(k=>localStorage.removeItem(k));location.reload()}}
+ function mount(){document.body.append(tag);flush()}
+ async function flush(){
+ if(sending||localStorage.getItem(base)!==code)return
+ sending=true
+ try{
+ const keys=pending().slice(0,12)
+ tag.textContent='Syncing…'
+ let r=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({game,code,rows:keys.map(k=>JSON.parse(localStorage.getItem(k))).filter(Boolean)}),keepalive:true,signal:AbortSignal.timeout(12000)})
+ if(!r.ok||await r.text()!=='saved')throw Error()
+ for(let k of keys)localStorage.removeItem(k)
+ tag.textContent='✓ Family sync'
+ if(pending().length)setTimeout(flush,200)
+ }catch{tag.textContent='Sync pending'}finally{sending=false}
+ }
+ window.recordFamilyAnswer=(subject,item,right,help=false,retry=false,ms=null)=>{
+ try{
+ if(localStorage.getItem(base)!==code)return
+ if(runner.value!==localStorage.getItem(base+'-runner'))return
+ let id=crypto.randomUUID()
+ localStorage.setItem(base+':'+id,JSON.stringify({id,at:Date.now(),subject:String(subject).slice(0,48),item:String(item).slice(0,160),result:retry?(right?'Recovered':'Retry miss'):help?'Help':right?'Correct':'Miss',ms:ms>0&&ms<120000?Math.round(ms):null}))
+ flush()
+ }catch{}
+ }
+ if(document.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true})
+ addEventListener('online',flush);setInterval(()=>{if(pending().length)flush()},30000)
+ }catch{}
+})();
