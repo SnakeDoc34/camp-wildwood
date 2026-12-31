@@ -1,10 +1,12 @@
-# Current game: v2.2.2 · Finals Focus and Math Gates
+# Current game: v2.3.0 · Division Math Gates
 
 See [FLOW_QA.md](FLOW_QA.md) for the v2.2.1 navigation, protected reset, adaptive pace and retry fixes.
 
-Finals Focus is the untimed first option. It defaults to the 2s, 3s, 4s, 5s and 10s with adjustable tables for each runner. Typed facts, optional strategy clues, delayed retries and two rotating application questions lead to a short report. A fact blooms after independent recall on two dates. The bridge and lantern projects award one piece per day for completing a mission. Existing runner backups include this progress.
+Finals Focus is the untimed first option. It defaults to the 2s, 3s, 4s, 5s and 10s with adjustable tables for each runner. Typed facts, optional strategy clues, delayed retries and two rotating application questions lead to a short report. A fact blooms after independent recall on two dates. The bridge and lantern projects award one piece per day for completing a mission. Existing runner backups include this progress. Finals Focus remains a multiplication mission.
 
-Start Trail opens the three-lane Math Gates run with the existing Outpost economy. Each gate requires a new deliberate lane choice. Unanswered gates return for review and do not earn score, gold or recall credit. The sound button beside Finals Focus plays a sample when enabled and remembers the choice for each runner.
+Start Trail opens the three-lane Math Gates run with the existing Outpost economy. Before running, the child chooses Multiplication, Division, or Mixed fact families, then a trail. Division gates show problems such as `24 ÷ 6 = ?`. Mixed trails switch between a fact and its partner. Each gate requires a new deliberate lane choice. Unanswered gates return for review and do not earn score, gold or recall credit. After a miss, the Trail Tip waits until the child has tried, then links the division fact to multiplication, for example `6 × 4 = 24, so 24 ÷ 6 = 4`. Division and Mixed trails include two short sharing or grouping stories with extra reading time. Fact gates use exact quotients within the selected tables; dividends through 12 × 12 are included as the extended level. The sound button beside Finals Focus plays a sample when enabled and remembers the choice for each runner.
+
+Division answers reuse the existing fact-family memory, adaptive pace, retry queue, gold, badges and campfire rewards. Old multiplication saves and queues still load. Optional family study reporting labels division answers with subject `Division` and item text such as `24 ÷ 6`.
 
 See [OUTPOST.md](OUTPOST.md) for gear and campfire rules, and [SENSORY.md](SENSORY.md) for the renderer and audio. The older release notes below describe earlier modes.
 
@@ -54,7 +56,7 @@ Evidence informs brief fluency practice after strategy knowledge, systematic rev
 
 ## Verification
 
-`node test-engine.cjs` covers the original memory engine (11 checks, including 300 randomized mixed-answer rounds). `node test-trails.cjs` covers rides and mastery gates, Summit facts, speed eligibility, partial/full records, idempotent completion, ticket caps, weekly attendance and migration (11 checks).
+`node test-engine.cjs` covers the original memory engine (11 checks, including 300 randomized mixed-answer rounds). `node test-trails.cjs` covers rides and mastery gates, Summit facts, speed eligibility, partial/full records, idempotent completion, ticket caps, weekly attendance and migration (11 checks). `node test-gates.cjs` and `node test-division.cjs` cover multiplication and division gate generation, unique correct lanes, retry spacing and save-compatible queues.
 
 Browser QA: complete 18-card run (16 independent answers, 1 incorrect, 1 hinted), dog/ATV/bike reward triggers, burst entry/exit, results and personal-best record, gear purchase/equip and persistence after reload, phone-width home/practice layout. All five ride models were inspected through a preview-only QA route; that route is excluded from deployment. This test browser had no WebGL, so the software renderer was exercised; GPU WebGL performance and physical iOS/Android device behavior require real-device testing.
 

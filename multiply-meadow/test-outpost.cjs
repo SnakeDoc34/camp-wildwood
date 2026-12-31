@@ -31,6 +31,6 @@ assert.equal(malformed.goldBalance,0);assert.equal(malformed.equippedGear.hat,nu
 assert.equal(save.players[1].goldBalance,20);save.activeProfile=1;
 const reload=R.load(JSON.parse(JSON.stringify(R.snapshot(save))),legacy,1);assert.equal(reload.players[0].goldBalance,100);assert.equal(reload.players[1].goldBalance,20,'runner slots remain separate');
 // Bonus prompts never consume the main retry deck, even across a campfire reload.
-const deck=new G.Deck('warm'),f=deck.next();deck.answer(f.values.findIndex(x=>x!==f.a*f.b));
+const deck=new G.Deck('warm'),f=deck.next();deck.answer(f.values.findIndex(x=>x!==f.correct));
 for(let i=0;i<5;i++)G.options(6,7);deck.next();deck.next();const retry=deck.next();assert.equal(retry.a,f.b);assert.equal(retry.b,f.a);
 console.log('Outpost migration, independent slots, purchases, cumulative earnings, one-time badges, campfire cap/timeout/reload and retry-spacing checks passed');

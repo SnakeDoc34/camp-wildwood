@@ -1,6 +1,10 @@
 # Camp Wildwood: next steps
 
-Updated October 12, 2026. Keep Camp Wildwood separate from the Veridia game.
+Updated December 31, 2026. Keep Camp Wildwood separate from the Veridia game.
+Rivendell Trailblazers in `multiply-meadow/` now offers Multiplication, Division,
+and Mixed Math Gate trails for Grade 3 division-fact practice. Finals Focus stays
+an untimed multiplication mission. Remainder and long-division work remain with
+classroom lessons rather than the runner gates.
 The public game currently teaches the 12 implemented skills of Chapters 8–9.
 The chapter names below describe the existing roadmap, not completed lessons.
 

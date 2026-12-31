@@ -393,3 +393,28 @@ renderer and a functioning Pause scenery control. Paused/reduced-motion title
 scenes now retain their last frame without repeatedly redrawing static geometry;
 resizing still refreshes that frame. Refined the skyline so mountain bases extend
 below the view rather than appearing as floating cones.
+
+## Rivendell Trailblazers v2.3.0 — Division Math Gates
+
+Trailblazers is the fact-fluency runner, so Grade 3 division practice belongs
+there rather than in the Grade 2B camp missions. The child can choose
+Multiplication, Division, or Mixed fact families, then a trail. Division gates
+ask for an exact quotient. Distractors are neighboring quotients or common
+slips, with exactly one correct lane. Misses show the partner multiplication
+fact only after an attempt, then the missed item returns after three gates.
+Two short sharing or grouping stories appear on Division and Mixed trails with
+extra reading time. Known weak families `2×9`, `3×7`, `2×6` and `4×6`, plus
+their division partners, get a modest extra chance without crowding out other
+facts.
+
+Progress, gold, badges, adaptive pace and optional family study reporting reuse
+the existing systems. Division answers keep the same fact-family keys as their
+multiplication partners, so old saves load. Family reports label division with
+subject `Division` and item text such as `24 ÷ 6`. Fact gates do not introduce
+remainders; leftover work stays with classroom long division.
+
+Verification: existing Trailblazers Node suites plus `test-division.cjs` cover
+exact quotients, unique correct lanes, no divide-by-zero, retry spacing, mixed
+partner retries, word-problem pacing, save compatibility and campfire reload.
+The repository `node --test tests/*.test.cjs` suite remains the Grade 2B check.
+Physical iPad Safari is still unverified.
