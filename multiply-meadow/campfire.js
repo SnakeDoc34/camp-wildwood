@@ -4,9 +4,9 @@
   const R=OutpostRules;
   window.CampfireRound=class {
     constructor(scene,juice,done){this.scene=scene;this.juice=juice;this.done=done;this.active=false;}
-    start(mode){
+    start(mode,operation){
       const state=CampOutpost.current(),round=R.startBoss(state);if(!round)return false;
-      this.active=true;this.drawKey=null;this.mode=mode;this.finale=0;this.savedAt=Math.ceil(round.remaining);
+      this.active=true;this.drawKey=null;this.mode=mode;this.operation=operation||window.MathGates?.operation||'mul';this.finale=0;this.savedAt=Math.ceil(round.remaining);
       const S=this.scene;S.speed=0;S.gateSet=null;S.bonfire={z:S.z+7,logs:round.logs,throwTime:0,finale:0};
       document.body.classList.add('campfire-playing');
       this.root=document.createElement('section');this.root.className='campfire-hud';this.root.setAttribute('aria-label','Build the Bonfire bonus round');
@@ -21,7 +21,9 @@
       let a=tables[Math.floor(Math.random()*tables.length)],b=2+Math.floor(Math.random()*11);
       // A separate bonus deck leaves the normal gate retry queue untouched.
       if(this.previous===a+'x'+b)b=b===12?2:b+1;
-      this.previous=a+'x'+b;round.prompt={a,b,values:GateMath.options(a,b)};
+      this.previous=a+'x'+b;
+      const op=this.operation==='div'||(this.operation==='mixed'&&Math.random()<.5)?'div':'mul';
+      round.prompt=op==='div'?{op:'div',a,b,dividend:a*b,correct:b,values:GateMath.divisionOptions(a*b,a)}:{op:'mul',a,b,correct:a*b,values:GateMath.options(a,b)};
       CampOutpost.checkpoint();
     }
     draw(){
@@ -30,7 +32,7 @@
       this.root.querySelector('#fire-time').textContent=this.finale?'WHOOSH!':Math.ceil(r.remaining)+'s';
       this.root.querySelector('#fire-logs').textContent='🪵 '+r.logs+' / 5 logs';
       const p=r.prompt;
-      this.root.querySelector('#fire-equation').textContent=this.finale?'Bonfire boost!':p?p.a+' × '+p.b+' = ?':'Nice work, explorer!';
+      this.root.querySelector('#fire-equation').textContent=this.finale?'Bonfire boost!':p?(p.op==='div'?(p.dividend||p.a*p.b)+' ÷ '+p.a+' = ?':p.a+' × '+p.b+' = ?'):'Nice work, explorer!';
       this.root.querySelectorAll('[data-log]').forEach((button,i)=>{
         button.disabled=!!this.finale||!p||r.cooldown>0;
         button.querySelector('b').textContent=p?p.values[i]:'✦';
@@ -43,7 +45,7 @@
       const b=this.scene.bonfire;b.logs=state.campfire.logs;
       if(res.ok){b.throwTime=.5;CampOutpost.addGold(res.gold);SoundFX.correct(1);}
       else{SoundFX.wrong();CampOutpost.checkpoint();}
-      this.root.querySelector('#fire-feedback').textContent=res.ok?'+50 ✦! Another log on the fire!':'Trail Tip: '+res.a+' × '+res.b+' = '+res.a*res.b+'!';
+      this.root.querySelector('#fire-feedback').textContent=res.ok?'+50 ✦! Another log on the fire!':'Trail Tip: '+(res.tip||(res.a+' × '+res.b+' = '+res.a*res.b))+'!';
       this.draw();
     }
     update(dt){

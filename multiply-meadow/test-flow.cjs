@@ -26,7 +26,7 @@ function harness(){
   const game=window.MathGates;game.start();
   function fact(){return ids.get('gate-equation').textContent.match(/\d+/g).map(Number);}
   function travel(){const gate=scene.gateSet;let elapsed=0;while(scene.gateSet===gate&&elapsed<12){scene.gateUpdate(.01);elapsed+=.01;}assert.ok(elapsed<12,'gate collision reached');while(!scene.gateSet&&!ids.has('trail-home')&&elapsed<20){scene.gateUpdate(.01);elapsed+=.01;}}
-  function pass(ok){const f=fact(),answer=f[0]*f[1],i=scene.gateSet.values.findIndex(v=>ok?v===answer:v!==answer);doc.querySelectorAll('[data-lane]')[i].onclick();travel();return f;}
+  function pass(ok){const eq=ids.get('gate-equation').textContent,f=fact(),answer=eq.includes('÷')?f[0]/f[1]:f[0]*f[1],i=scene.gateSet.values.findIndex(v=>ok?v===answer:v!==answer);doc.querySelectorAll('[data-lane]')[i].onclick();travel();return f;}
   return {game,scene,p,ids,doc,window,pass,travel,fact,get focused(){return focused;},get exited(){return exited;}};
 }
 assert.equal(new G.Pace(null).level,0);assert.equal(new G.Pace({level:999}).level,3);

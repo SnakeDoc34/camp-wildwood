@@ -1,3 +1,13 @@
+# v2.3.0 — Division Math Gates
+
+The child chooses Multiplication, Division, or Mixed on the training panel, then
+a trail. Division uses the same 18-gate run, adaptive reading window, retry
+queue, gold and Outpost rewards. A missed division fact shows its multiplication
+partner only after the attempt. Two word-problem gates use a gentler reading
+window of at least 5 seconds. Old `gate-mode` choices and multiplication retry
+queues still load. Division and Mixed queues are stored separately so a saved
+multiplication retry cannot appear as a division gate.
+
 # v2.2.1 — navigation and learning-pace QA
 
 Changes made for the November 5, 2026 navigation review:
