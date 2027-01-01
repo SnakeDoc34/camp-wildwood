@@ -41,7 +41,7 @@ function updateMap(q){let pin=$('#map-pin'),pt=mapPoint(q);if(pin){pin.setAttrib
 function boostCaption(ride){if(phase==='bonus')return 'A 20-second jetpack adventure! Steer through gold crest rings and jump through higher blue sky crests. Build a catch combo for more points.';if(!ride){const gated=run&&T.RIDES.find(r=>r.at===run.session.streak);return (gated?'Your streak reached '+gated.at+', but '+gated.name+' still needs its fact-mastery requirements. ':'')+'This is an on-foot checkpoint sprint. Steer through gold crest rings and jump through blue sky crests.';}return {dog:'Scout runs beside you! His encouragement helps you run faster and cover more trail for 5 seconds.',atv:'Hop onto the ATV! Its four wheels carry you faster and farther for 6 seconds.',bike:'Hang on to the dirt bike! Zoom farther down the trail for 7 seconds.',pack:'Lift off! Your jetpack flies over rocks and carries you farther for 8 seconds.',jet:'You earned the mini jet! Blast over the course for 10 seconds—your biggest distance boost.'}[ride.id];}
 function timerMarkup(){return '<div class="answer-timer"><div><b>⏱ <span id="clock">10.0</span>s</b><span id="pace-label">Quick correct answers earn more!</span></div><div class="pace-bar"><i id="pace-fill" style="width:100%"></i></div><small>≤3s +40 · ≤5s +25 · ≤8s +10'+(run.speed?'':' · bonuses off')+'</small></div>';}
 function tickTimer(){let t=elapsed(),remaining=Math.max(0,10-t);if($('#clock'))$('#clock').textContent=remaining.toFixed(1);if($('#pace-fill'))$('#pace-fill').style.width=remaining*10+'%';if($('#pace-label'))$('#pace-label').textContent=!run.speed?'Quick bonuses off — take your time.':current?.hinted?'Strategy practice — answer when ready.':run.speedKeys.has(current?.card.key)?'Quick bonus already earned for this fact.':t>10?'Keep thinking. You can still answer!':t<=3?'+40 quick-answer points available':t<=5?'+25 quick-answer points available':t<=8?'+10 quick-answer points available':'Keep going—accuracy earns points.';}
-function beginRun(){if(window.MathGates){window.MathGates.start();return;}if(run)return;clearAuto();scene.flyJob=null;run=new T.Run(p,{mode,course,speed:sprint});page='play';phase='question';feedback=null;current=run.next();scene.z=8;scene.lane=0;scene.x=0;scene.setCourse(course);scene.setState('question');resetClock();render();window.scrollTo({top:0,behavior:'smooth'});}
+function beginRun(){if(!run&&!window.MathGates?.active)window.beginFamilyTrailSession?.();if(window.MathGates){window.MathGates.start();return;}if(run)return;clearAuto();scene.flyJob=null;run=new T.Run(p,{mode,course,speed:sprint});page='play';phase='question';feedback=null;current=run.next();scene.z=8;scene.lane=0;scene.x=0;scene.setCourse(course);scene.setState('question');resetClock();render();window.scrollTo({top:0,behavior:'smooth'});}
 function resetClock(){began=performance.now();hiddenTime=0;hiddenAt=document.hidden?performance.now():0;}
 function elapsed(){return Math.max(0,(performance.now()-began-hiddenTime-(hiddenAt?performance.now()-hiddenAt:0))/1000);}
 function hud(){return '<div class="play-hud"><div class="hud-stats"><div class="hud-stat"><small>TRAIL SCORE</small><b id="score">'+run.score.toLocaleString()+'</b></div><div class="hud-stat"><small>DISTANCE</small><b><span id="live-distance">'+Math.round(run.distance)+'</span><span style="font-size:11px"> m</span></b></div></div><div class="streak-badge"><b>'+run.session.streak+'</b> IN A ROW 🔥<div class="miss-meter" aria-label="'+run.missStreak+' consecutive misses out of 4">'+Array.from({length:4},(_,i)=>'<i class="'+(i<run.missStreak?'used':'')+'"></i>').join('')+'<small>FOOTING · '+run.missStreak+'/4 MISSES</small></div></div><div class="hud-end"><span>Personal best: '+run.previousBest.toLocaleString()+' · '+(run.mode==='summit'?'SUMMIT':'TRAINING')+'</span><button id="finish" class="outline-button">Finish for now</button></div></div>';}
@@ -84,44 +84,75 @@ render();
 ;(()=>{
  if(typeof window==='undefined'||!window.crypto?.randomUUID)return
  try{
- const game='trail',base='study-sync-'+game,url='https://atlas-after-hours.drmcnew.chatgpt.site/submit'
- const link=location.hash.match(/^#study=([\w-]{24})$/)
- let code=localStorage.getItem(base)
+ const game='trail',legacy='study-sync-'+game,base=legacy+'-cloud-v1',url='https://mcnew-learning-backend-874241263219.us-east1.run.app/submit'
+ // Legacy Sites tokens and queued events stay untouched: their player attribution is unverified.
+ // Cloud Run emits #study=<24-character token>-2 (one-based default runner slot).
+ const link=location.hash.match(/^#study=([\w-]{24})(?:-([123]))?$/)
  const runner=document.querySelector('#profile')
  if(!runner)return
+ let binding=null
+ try{binding=JSON.parse(localStorage.getItem(base)||'null')}catch{}
+ const validBinding=b=>b&&/^[\w-]{24}$/.test(b.code)&&/^[0-2]$/.test(b.slot)&&/^[\w-]+$/.test(b.queue)
+ if(!validBinding(binding))binding=null
  if(link){
- const slot=prompt("Which runner is playing? Enter the number for this child's profile. Only this runner will report.\n"+Array.from(runner.options,(o,i)=>(i+1)+'. '+o.textContent).join('\n'),String(Number(runner.value)+1))
- if(!['1','2','3'].includes(slot))return
- localStorage.setItem(base+'-runner',String(Number(slot)-1));code=link[1];history.replaceState(null,'',location.pathname+location.search);localStorage.setItem(base,code)}
- if(!code)return
- let sending=false
- const pending=()=>Object.keys(localStorage).filter(k=>k.startsWith(base+':'))
+   // Require an explicit runner choice even when the parent dashboard supplies a default.
+   const slot=prompt("Pair family reporting only for the intended learner. Choose their runner (1–3). Other players should use their own runner.\n"+Array.from(runner.options,(o,i)=>(i+1)+'. '+o.textContent).join('\n'),link[2]||String(Number(runner.value)+1))
+   history.replaceState(null,'',location.pathname+location.search)
+   if(['1','2','3'].includes(slot)){
+     const same=binding&&binding.code===link[1]&&binding.slot===String(Number(slot)-1)
+     binding={code:link[1],slot:String(Number(slot)-1),queue:same?binding.queue:crypto.randomUUID()}
+     localStorage.setItem(base,JSON.stringify(binding))
+   }
+ }
+ const archived=()=>Object.keys(localStorage).filter(k=>k.startsWith(legacy+':')||(k.startsWith(base+':')&&(!binding||!k.startsWith(base+':'+binding.queue+':')))).length
+ if(!binding&&!localStorage.getItem(legacy)&&!archived())return
+ let sending=false,sessionAllowed=false
+ const sameBinding=()=>!!binding&&localStorage.getItem(base)===JSON.stringify(binding)
+ const pending=()=>binding?Object.keys(localStorage).filter(k=>k.startsWith(base+':'+binding.queue+':')):[]
  const tag=document.createElement('button')
  tag.type='button';tag.style.cssText='position:fixed;z-index:99999;bottom:4px;left:5px;font:600 12px system-ui;color:white;background:#12484a;border:1px solid #adf9df;border-radius:12px;padding:5px 9px;min-height:0;margin:0;width:auto;height:auto;box-shadow:none'
- tag.onclick=()=>{if(confirm('Family reports are on for this game in this browser. Stop reporting and discard unsent results?')){localStorage.removeItem(base);pending().forEach(k=>localStorage.removeItem(k));location.reload()}}
- function mount(){document.body.append(tag);flush()}
+ function status(message){tag.textContent=message||(!sameBinding()?'Family sync: re-pair':pending().length?'Sync pending':sessionAllowed?'✓ Family sync · this run':'Family sync · ready')}
+ // A guest selecting the paired slot can still play, but only an affirmative per-run confirmation sends answers.
+ window.beginFamilyTrailSession=()=>{
+   sessionAllowed=false
+   if(sameBinding()&&runner.value===binding.slot)sessionAllowed=confirm("Is the learner this runner was paired for playing this run?\n\nOK: Save this run to family study reports.\nCancel: Play privately without sending answers. If this is someone else, choose their own runner to keep local progress separate.")
+   status()
+ }
+ runner.addEventListener('change',()=>{sessionAllowed=false;status()})
+ tag.onclick=()=>{
+   const n=archived()
+   if(!sameBinding()){alert("Family reporting needs a new pairing from the parent dashboard. "+(n?n+" older queued answer(s) are preserved on this browser and will not be sent automatically.":"Your game progress is unchanged."));return}
+   if(confirm("Family reporting is paired to runner "+(Number(binding.slot)+1)+". "+(n?n+" older queued answer(s) are preserved. ":"")+"Disconnect this browser? Unsent answers will be kept, not deleted.")){
+     localStorage.removeItem(base);sessionAllowed=false;status();location.reload()
+   }
+ }
  async function flush(){
- if(sending||localStorage.getItem(base)!==code)return
- sending=true
- try{
- const keys=pending().slice(0,12)
- tag.textContent='Syncing…'
- let r=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({game,code,rows:keys.map(k=>JSON.parse(localStorage.getItem(k))).filter(Boolean)}),keepalive:true,signal:AbortSignal.timeout(12000)})
- if(!r.ok||await r.text()!=='saved')throw Error()
- for(let k of keys)localStorage.removeItem(k)
- tag.textContent='✓ Family sync'
- if(pending().length)setTimeout(flush,200)
- }catch{tag.textContent='Sync pending'}finally{sending=false}
+   if(sending||!sameBinding()||!pending().length)return
+   sending=true
+   try{
+     const keys=pending().slice(0,12)
+     const rows=keys.map(k=>JSON.parse(localStorage.getItem(k))).filter(Boolean)
+     if(rows.length!==keys.length)throw Error('Unusable queued record')
+     status('Syncing…')
+     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000)
+     let r
+     try{r=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({game,code:binding.code,rows}),keepalive:true,signal:controller.signal})}finally{clearTimeout(timeout)}
+     if(r.status===401||r.status===403){status('Family sync: re-pair');return}
+     if(!r.ok||await r.text()!=='saved')throw Error('Not acknowledged')
+     for(const k of keys)localStorage.removeItem(k)
+     status()
+     if(pending().length)setTimeout(flush,200)
+   }catch{status('Sync pending')}finally{sending=false}
  }
  window.recordFamilyAnswer=(subject,item,right,help=false,retry=false,ms=null)=>{
- try{
- if(localStorage.getItem(base)!==code)return
- if(runner.value!==localStorage.getItem(base+'-runner'))return
- let id=crypto.randomUUID()
- localStorage.setItem(base+':'+id,JSON.stringify({id,at:Date.now(),subject:String(subject).slice(0,48),item:String(item).slice(0,160),result:retry?(right?'Recovered':'Retry miss'):help?'Help':right?'Correct':'Miss',ms:ms>0&&ms<120000?Math.round(ms):null}))
- flush()
- }catch{}
+   try{
+     if(!sessionAllowed||!sameBinding()||runner.value!==binding.slot)return
+     const id=crypto.randomUUID()
+     localStorage.setItem(base+':'+binding.queue+':'+id,JSON.stringify({id,at:Date.now(),subject:String(subject).slice(0,48),item:String(item).slice(0,160),result:retry?(right?'Recovered':'Retry miss'):help?'Help':right?'Correct':'Miss',ms:ms>0&&ms<120000?Math.round(ms):null}))
+     flush()
+   }catch{}
  }
+ function mount(){document.body.append(tag);status();flush()}
  if(document.body)mount();else addEventListener('DOMContentLoaded',mount,{once:true})
  addEventListener('online',flush);setInterval(()=>{if(pending().length)flush()},30000)
  }catch{}
