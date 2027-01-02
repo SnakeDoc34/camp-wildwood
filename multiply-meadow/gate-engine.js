@@ -2,7 +2,7 @@
 const MODES={warm:{name:'Warm-Up Trail',tables:[2,5,10]},ranger:{name:'Ranger Trail',tables:[3,4,6]},summit:{name:'Summit Trail',tables:[7,8,9,12]},master:{name:'Wildwood Master',tables:[2,3,4,5,6,7,8,9,10,11,12]}};
 const OPERATIONS={mul:{id:'mul',name:'Multiplication',short:'× Times'},div:{id:'div',name:'Division',short:'÷ Share'},mixed:{id:'mixed',name:'Mixed',short:'Fact families'}};
 const WEAK_FAMILIES=new Set(['2x9','2x6','3x7','4x6']);
-const WORD_GATES=new Set([6,12]);
+const BONFIRE_WORD_PROBLEMS=2;
 function familyKey(a,b){return [a,b].sort((x,y)=>x-y).join('x');}
 function operationOf(value){return OPERATIONS[value]?value:'mul';}
 function options(a,b,random=Math.random){const answer=a*b,candidates=[a*(b-1),a*(b+1),(a-1)*b,(a+1)*b,answer-a,answer+a,answer-2,answer+2,a+b],wrong=[...new Set(candidates)].filter(x=>x>0&&x!==answer);if(wrong.length<2)throw Error('Insufficient plausible distractors');const pick=wrong.map(v=>({v,r:random()})).sort((x,y)=>x.r-y.r).slice(0,2).map(x=>x.v);return [answer,...pick].map(v=>({v,r:random()})).sort((x,y)=>x.r-y.r).map(x=>x.v);}
@@ -16,15 +16,37 @@ function divisionOptions(dividend,divisor,random=Math.random){
   const pick=wrong.map(v=>({v,r:random()})).sort((x,y)=>x.r-y.r).slice(0,2).map(x=>x.v);
   return [quotient,...pick].map(v=>({v,r:random()})).sort((x,y)=>x.r-y.r).map(x=>x.v);
 }
+function oneGroup(group){return group==='boxes'?'box':group==='shelves'?'shelf':group.replace(/s$/,'');}
 function wordProblem(dividend,divisor,quotient,index,random=Math.random){
   const things=['apples','trail badges','water bottles','seed packets','picture books','smooth stones'];
   const groups=['baskets','friends','packs','boxes','shelves','piles'];
   const thing=things[Math.floor(random()*things.length)],group=groups[Math.floor(random()*groups.length)];
-  const groupOne=group.replace(/s$/,'');
+  const groupOne=oneGroup(group);
   const sharing=index%2===0;
   return sharing
     ? 'Share '+dividend+' '+thing+' equally among '+divisor+' '+group+'. How many in each '+groupOne+'?'
     : 'There are '+dividend+' '+thing+'. Each '+groupOne+' holds '+divisor+'. How many '+group+'?';
+}
+function mulWordProblem(a,b,index,random=Math.random){
+  const things=['apples','trail badges','water bottles','seed packets','picture books','smooth stones'];
+  const groups=['baskets','packs','boxes','shelves','piles','tables'];
+  const thing=things[Math.floor(random()*things.length)],group=groups[Math.floor(random()*groups.length)];
+  const groupOne=oneGroup(group);
+  return index%2===0
+    ? 'There are '+a+' '+group+' with '+b+' '+thing+' in each '+groupOne+'. How many '+thing+' in all?'
+    : 'Each '+groupOne+' holds '+b+' '+thing+'. There are '+a+' '+group+'. How many '+thing+' in all?';
+}
+function campfireStory(op,a,b,index,random=Math.random){
+  return op==='div'?wordProblem(a*b,a,b,index,random):mulWordProblem(a,b,index,random);
+}
+function nextCampfirePrompt({mode='warm',operation='mul',previous=null,wordCount=0,random=Math.random}={}){
+  const tables=MODES[mode]?MODES[mode].tables:MODES.warm.tables;
+  let a=tables[Math.floor(random()*tables.length)],b=2+Math.floor(random()*11);
+  if(previous===a+'x'+b)b=b===12?2:b+1;
+  const op=operation==='div'||(operation==='mixed'&&random()<.5)?'div':'mul';
+  const story=(wordCount||0)<BONFIRE_WORD_PROBLEMS?campfireStory(op,a,b,wordCount||0,random):null;
+  const fact=makeFact(op,a,b,random,story);
+  return fact;
 }
 function inverseTip(divisor,quotient,dividend){return divisor+' × '+quotient+' = '+dividend+', so '+dividend+' ÷ '+divisor+' = '+quotient;}
 function makeFact(op,a,b,random,story){
@@ -32,7 +54,7 @@ function makeFact(op,a,b,random,story){
     const divisor=a,quotient=b,dividend=divisor*quotient;
     return {op:'div',a:divisor,b:quotient,divisor,quotient,dividend,correct:quotient,values:divisionOptions(dividend,divisor,random),prompt:story|| (dividend+' ÷ '+divisor+' = ?'),story:story||null,family:familyKey(divisor,quotient),item:dividend+' ÷ '+divisor,subject:'Division'};
   }
-  return {op:'mul',a,b,correct:a*b,values:options(a,b,random),prompt:a+' × '+b+' = ?',story:null,family:familyKey(a,b),item:Math.min(a,b)+' × '+Math.max(a,b),subject:'Multiplication',dividend:a*b,divisor:a,quotient:b};
+  return {op:'mul',a,b,correct:a*b,values:options(a,b,random),prompt:story||(a+' × '+b+' = ?'),story:story||null,family:familyKey(a,b),item:Math.min(a,b)+' × '+Math.max(a,b),subject:'Multiplication',dividend:a*b,divisor:a,quotient:b};
 }
 function queueItem(fact,operation){
   if(operation==='mixed'){
@@ -44,7 +66,7 @@ function queueItem(fact,operation){
 }
 class Deck{
   constructor(mode='warm',facts={},random=Math.random,queue=[],operation='mul'){
-    this.mode=MODES[mode]?mode:'warm';this.facts=facts||{};this.random=random;this.missedFactsQueue=Array.isArray(queue)?queue:[];this.history=[];this.index=0;this.operation=operationOf(operation);this.wordCount=0;
+    this.mode=MODES[mode]?mode:'warm';this.facts=facts||{};this.random=random;this.missedFactsQueue=Array.isArray(queue)?queue:[];this.history=[];this.index=0;this.operation=operationOf(operation);
   }
   pickOperation(){
     if(this.operation==='mixed')return this.random()<.5?'div':'mul';
@@ -74,9 +96,7 @@ class Deck{
     const op=retry?(f.op==='div'?'div':'mul'):this.pickOperation();
     const a=retry&&op==='div'?(f.divisor||f.a):f.a;
     const b=retry&&op==='div'?(f.quotient||f.b):f.b;
-    let story=null;
-    if(!retry&&op==='div'&&WORD_GATES.has(this.index)&&this.wordCount<2){story=wordProblem(a*b,a,b,this.wordCount,this.random);this.wordCount++;}
-    this.current=makeFact(op,a,b,this.random,story);
+    this.current=makeFact(op,a,b,this.random,null);
     this.current.retry=retry;
     this.history.push(familyKey(a,b));
     return this.current;
@@ -107,6 +127,6 @@ function readingWindow(pace,story,streak=0,shield=false){
   const seconds=Math.max(timing.readSeconds,5);
   return {readSeconds:seconds,speed:timing.speed*timing.readSeconds/seconds,reviewSeconds:Math.max(timing.reviewSeconds,3)};
 }
-const api={MODES,OPERATIONS,WEAK_FAMILIES,options,divisionOptions,wordProblem,inverseTip,familyKey,operationOf,Deck,Pace,readingWindow,readSeconds:3.4,speed:streak=>Math.min(13,10+streak*.25)};
+const api={MODES,OPERATIONS,WEAK_FAMILIES,BONFIRE_WORD_PROBLEMS,options,divisionOptions,wordProblem,mulWordProblem,campfireStory,nextCampfirePrompt,inverseTip,familyKey,operationOf,Deck,Pace,readingWindow,readSeconds:3.4,speed:streak=>Math.min(13,10+streak*.25)};
 root.GateMath=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

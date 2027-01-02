@@ -1,4 +1,4 @@
-/* The 12-second event uses the same paused game clock, never a wall-clock timer. */
+/* The 12-second fact clock uses the same paused game clock, never a wall-clock timer. Word problems hold that clock. */
 (() => {
   'use strict';
   const R=OutpostRules;
@@ -10,29 +10,31 @@
       const S=this.scene;S.speed=0;S.gateSet=null;S.bonfire={z:S.z+7,logs:round.logs,throwTime:0,finale:0};
       document.body.classList.add('campfire-playing');
       this.root=document.createElement('section');this.root.className='campfire-hud';this.root.setAttribute('aria-label','Build the Bonfire bonus round');
-      this.root.innerHTML='<div class="campfire-title"><small>CAMPFIRE BOSS · BONUS ROUND</small><h2>Build the Bonfire!</h2><p>Tap the right log. Each one adds <b>50 ✦</b>!</p><div class="fire-meter"><strong id="fire-time"></strong><span id="fire-logs"></span></div></div><div class="log-stage"><p id="fire-equation" aria-live="polite"></p><div class="log-buttons">'+['A','B','C'].map((c,i)=>'<button data-log="'+i+'"><small>Log '+c+'</small><b></b></button>').join('')+'</div><p id="fire-feedback" role="status">Keep the campfire glowing!</p></div>';
+      this.root.innerHTML='<div class="campfire-title"><small>CAMPFIRE BOSS · BONUS ROUND</small><h2>Build the Bonfire!</h2><p>Two story questions first, then tap the right log. Each log adds <b>50 ✦</b>!</p><div class="fire-meter"><strong id="fire-time"></strong><span id="fire-logs"></span></div></div><div class="log-stage"><p id="fire-equation" aria-live="polite"></p><div class="log-buttons">'+['A','B','C'].map((c,i)=>'<button data-log="'+i+'"><small>Log '+c+'</small><b></b></button>').join('')+'</div><p id="fire-feedback" role="status">Keep the campfire glowing!</p></div>';
       document.body.append(this.root);
       this.root.querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>this.answer(+b.dataset.log));
       if(!round.prompt&&round.remaining>0&&round.logs<5)this.prompt();
       this.draw();CampOutpost.checkpoint();return true;
     }
     prompt(){
-      const round=CampOutpost.current().campfire,tables=GateMath.MODES[this.mode].tables;
-      let a=tables[Math.floor(Math.random()*tables.length)],b=2+Math.floor(Math.random()*11);
+      const round=CampOutpost.current().campfire;
       // A separate bonus deck leaves the normal gate retry queue untouched.
-      if(this.previous===a+'x'+b)b=b===12?2:b+1;
-      this.previous=a+'x'+b;
-      const op=this.operation==='div'||(this.operation==='mixed'&&Math.random()<.5)?'div':'mul';
-      round.prompt=op==='div'?{op:'div',a,b,dividend:a*b,correct:b,values:GateMath.divisionOptions(a*b,a)}:{op:'mul',a,b,correct:a*b,values:GateMath.options(a,b)};
+      const fact=GateMath.nextCampfirePrompt({mode:this.mode,operation:this.operation,previous:this.previous,wordCount:round.wordCount||0});
+      this.previous=fact.a+'x'+fact.b;
+      round.prompt=fact.op==='div'
+        ?{op:'div',a:fact.a,b:fact.b,dividend:fact.dividend,correct:fact.correct,values:fact.values,subject:fact.subject,item:fact.item}
+        :{op:'mul',a:fact.a,b:fact.b,correct:fact.correct,values:fact.values,subject:fact.subject,item:fact.item};
+      if(fact.story)round.prompt.story=fact.story;
       CampOutpost.checkpoint();
     }
     draw(){
       const r=CampOutpost.current().campfire;if(!r||!this.root)return;
       const key=[Math.ceil(r.remaining),r.logs,!!this.finale,r.cooldown>0,JSON.stringify(r.prompt)].join('|');if(key===this.drawKey)return;this.drawKey=key;
-      this.root.querySelector('#fire-time').textContent=this.finale?'WHOOSH!':Math.ceil(r.remaining)+'s';
+      const p=r.prompt,story=!!(p&&p.story)&&!this.finale;
+      this.root.classList.toggle('word-problem',story);
+      this.root.querySelector('#fire-time').textContent=this.finale?'WHOOSH!':story?'Take your time':Math.ceil(r.remaining)+'s';
       this.root.querySelector('#fire-logs').textContent='🪵 '+r.logs+' / 5 logs';
-      const p=r.prompt;
-      this.root.querySelector('#fire-equation').textContent=this.finale?'Bonfire boost!':p?(p.op==='div'?(p.dividend||p.a*p.b)+' ÷ '+p.a+' = ?':p.a+' × '+p.b+' = ?'):'Nice work, explorer!';
+      this.root.querySelector('#fire-equation').textContent=this.finale?'Bonfire boost!':p?(p.story|| (p.op==='div'?(p.dividend||p.a*p.b)+' ÷ '+p.a+' = ?':p.a+' × '+p.b+' = ?')):'Nice work, explorer!';
       this.root.querySelectorAll('[data-log]').forEach((button,i)=>{
         button.disabled=!!this.finale||!p||r.cooldown>0;
         button.querySelector('b').textContent=p?p.values[i]:'✦';
@@ -43,6 +45,11 @@
       if(!this.active||this.finale||window.MathGates?.isPaused())return;
       const state=CampOutpost.current(),res=R.bossAnswer(state,index);if(!res)return;
       const b=this.scene.bonfire;b.logs=state.campfire.logs;
+      if(res.story){
+        const subject=res.subject||(res.op==='div'?'Division':'Multiplication');
+        const item=res.item||(res.op==='div'?((res.dividend||res.a*res.b)+' ÷ '+res.a):(Math.min(res.a,res.b)+' × '+Math.max(res.a,res.b)));
+        window.recordFamilyAnswer?.(subject,item,res.ok);
+      }
       if(res.ok){b.throwTime=.5;CampOutpost.addGold(res.gold);SoundFX.correct(1);}
       else{SoundFX.wrong();CampOutpost.checkpoint();}
       this.root.querySelector('#fire-feedback').textContent=res.ok?'+50 ✦! Another log on the fire!':'Trail Tip: '+(res.tip||(res.a+' × '+res.b+' = '+res.a*res.b))+'!';
