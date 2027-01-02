@@ -1,10 +1,18 @@
+# v2.4.0 — Bonfire word problems
+
+Running Math Gates stay as plain facts, including Division and Mixed trails.
+Each Build the Bonfire bonus round starts with exactly two word problems. The
+12-second bonus clock pauses while a story is on screen so the child can read
+it, then the remaining log questions use the original timed round. Word-problem
+answers still report to family sync with the same subject and item text as the
+matching fact, such as `Division` / `24 ÷ 6`.
+
 # v2.3.0 — Division Math Gates
 
 The child chooses Multiplication, Division, or Mixed on the training panel, then
 a trail. Division uses the same 18-gate run, adaptive reading window, retry
 queue, gold and Outpost rewards. A missed division fact shows its multiplication
-partner only after the attempt. Two word-problem gates use a gentler reading
-window of at least 5 seconds. Old `gate-mode` choices and multiplication retry
+partner only after the attempt. Old `gate-mode` choices and multiplication retry
 queues still load. Division and Mixed queues are stored separately so a saved
 multiplication retry cannot appear as a division gate.
 

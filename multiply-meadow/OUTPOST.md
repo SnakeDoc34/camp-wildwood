@@ -20,7 +20,7 @@ SVG merit badges unlock once: five consecutive correct normal gates, fifteen con
 
 ## Campfire lifecycle
 
-Every ten correct normal gates across short runs queues a campfire. Normal gate movement stops. A separate bonus deck leaves the original N+3 missed-fact retry queue unchanged. The event lasts twelve active-play seconds or five correct logs. Each correct log awards exactly 50 gold, once, and grows the fire. Wrong taps show the answer and replace the prompt after a short reading delay. They award no gold. A cooldown prevents rapid double-tap rewards.
+Every ten correct normal gates across short runs queues a campfire. Normal gate movement stops. A separate bonus deck leaves the original N+3 missed-fact retry queue unchanged. Each round starts with two word problems. The twelve-second clock pauses while a story is on screen, then the rest of the event lasts twelve active-play seconds or five correct logs. Each correct log awards exactly 50 gold, once, and grows the fire. Wrong taps show the answer and replace the prompt after a short reading delay. They award no gold. A cooldown prevents rapid double-tap rewards.
 
 The remaining time, prompt and credited log count persist. Reloading or leaving cannot replay already rewarded answers. An unfinished event resumes at the beginning of the next trail. Pause, hidden tabs and the open Outpost stop its game clock; closing the shop preserves a pre-existing manual pause.
 

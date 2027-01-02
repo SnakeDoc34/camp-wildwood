@@ -60,22 +60,32 @@ check('mixed mode retries the partner operation and keeps one family key',()=>{
   assert.equal(retry.family,first.family);
 });
 
-check('word-problem gates appear twice, stay exact, and never reveal the quotient in the story answer slot',()=>{
+check('running division gates never use word problems and keep plain exact facts',()=>{
   const deck=new G.Deck('warm',{},()=>0.3,[],'div');
-  const stories=[];
   for(let i=0;i<18;i++){
     const fact=deck.next();
-    if(fact.story){
-      stories.push(fact);
-      assert.equal(fact.op,'div');
-      assert.match(fact.story,/How many/);
-      assert.equal(fact.dividend%fact.divisor,0);
-      assert.ok(!fact.story.includes('= '+fact.correct));
-      assert.ok(fact.story.length<110);
-    }
+    assert.equal(fact.story,null);
+    assert.equal(fact.prompt,fact.dividend+' ÷ '+fact.divisor+' = ?');
+    assert.equal(fact.dividend%fact.divisor,0);
     deck.answer(fact.values.indexOf(fact.correct));
   }
-  assert.equal(stories.length,2);
+});
+
+check('division word problems stay exact and never reveal the quotient in the story',()=>{
+  for(let i=0;i<2;i++){
+    const story=G.wordProblem(12,3,4,i,()=>0.3);
+    assert.match(story,/How many/);
+    assert.ok(!story.includes('= 4'));
+    assert.ok(story.length<110);
+    assert.ok(!story.includes('12 ÷ 3 = 4'));
+  }
+  const fact=G.nextCampfirePrompt({mode:'warm',operation:'div',wordCount:0,random:()=>0.3});
+  assert.equal(fact.op,'div');
+  assert.ok(fact.story);
+  assert.equal(fact.prompt,fact.story);
+  assert.equal(fact.subject,'Division');
+  assert.equal(fact.item,fact.dividend+' ÷ '+fact.divisor);
+  assert.ok(!fact.story.includes('= '+fact.correct));
 });
 
 check('known weak families and their division partners are weighted without crowding out other facts',()=>{

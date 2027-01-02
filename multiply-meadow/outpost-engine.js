@@ -42,10 +42,16 @@
       campfire:null};
     const b=raw.campfire;
     if(b&&typeof b==='object'&&s.pendingBoss){
-      s.campfire={remaining:Math.max(0,Math.min(12,Number(b.remaining)||0)),logs:integer(b.logs,5),sequence:integer(b.sequence),cooldown:0,prompt:null};
+      s.campfire={remaining:Math.max(0,Math.min(12,Number(b.remaining)||0)),logs:integer(b.logs,5),sequence:integer(b.sequence),cooldown:0,prompt:null,wordCount:integer(b.wordCount,2)};
       if(b.prompt&&[b.prompt.a,b.prompt.b].every(n=>Number.isInteger(n)&&n>=2&&n<=12)&&Array.isArray(b.prompt.values)&&b.prompt.values.length===3&&new Set(b.prompt.values).size===3&&b.prompt.values.every(n=>Number.isInteger(n)&&n>0)){
         const op=b.prompt.op==='div'?'div':'mul',correct=op==='div'?b.prompt.b:b.prompt.a*b.prompt.b;
-        if(b.prompt.values.includes(correct))s.campfire.prompt={a:b.prompt.a,b:b.prompt.b,values:[...b.prompt.values],op,correct,dividend:b.prompt.a*b.prompt.b};
+        if(b.prompt.values.includes(correct)){
+          const prompt={a:b.prompt.a,b:b.prompt.b,values:[...b.prompt.values],op,correct,dividend:b.prompt.a*b.prompt.b};
+          if(typeof b.prompt.story==='string'&&b.prompt.story.length>0&&b.prompt.story.length<=160)prompt.story=b.prompt.story;
+          if(typeof b.prompt.subject==='string'&&b.prompt.subject.length>0&&b.prompt.subject.length<=48)prompt.subject=b.prompt.subject;
+          if(typeof b.prompt.item==='string'&&b.prompt.item.length>0&&b.prompt.item.length<=160)prompt.item=b.prompt.item;
+          s.campfire.prompt=prompt;
+        }
       }
     }
     return s;
@@ -71,9 +77,9 @@
     return [Math.min(count,25),25];
   }
   function badges(s){const unlocked=[];for(const b of BADGES){const [n,goal]=badgeProgress(s,b.id);if(n>=goal&&!s.badges.includes(b.id)){s.badges.push(b.id);unlocked.push(b.id);}}return unlocked;}
-  function startBoss(s){if(!s.pendingBoss)return null;return s.campfire||(s.campfire={remaining:12,logs:0,sequence:0,cooldown:0,prompt:null});}
-  function bossAnswer(s,index){const b=s.campfire;if(!b||!b.prompt||b.remaining<=0||b.logs>=5||b.cooldown>0)return null;const p=b.prompt;b.prompt=null;b.sequence++;const ok=p.values[index]===(p.correct??p.a*p.b);if(ok){b.logs++;recall(s,p.a,p.b,0,false);}b.cooldown=ok?.4:.85;return {...p,ok,gold:ok?50:0,tip:p.op==='div'?(p.a+' × '+p.b+' = '+(p.a*p.b)+', so '+(p.a*p.b)+' ÷ '+p.a+' = '+p.b):(p.a+' × '+p.b+' = '+p.a*p.b)};}
-  function tickBoss(s,dt){const b=s.campfire;if(!b)return true;dt=Math.max(0,Math.min(1,dt));b.remaining=Math.max(0,b.remaining-dt);b.cooldown=Math.max(0,b.cooldown-dt);return b.remaining<=0||b.logs>=5;}
+  function startBoss(s){if(!s.pendingBoss)return null;return s.campfire||(s.campfire={remaining:12,logs:0,sequence:0,cooldown:0,prompt:null,wordCount:0});}
+  function bossAnswer(s,index){const b=s.campfire;if(!b||!b.prompt||b.remaining<=0||b.logs>=5||b.cooldown>0)return null;const p=b.prompt;b.prompt=null;b.sequence++;if(p.story)b.wordCount=Math.min(2,(b.wordCount||0)+1);const ok=p.values[index]===(p.correct??p.a*p.b);if(ok){b.logs++;recall(s,p.a,p.b,0,false);}b.cooldown=ok?.4:.85;return {...p,ok,gold:ok?50:0,tip:p.op==='div'?(p.a+' × '+p.b+' = '+(p.a*p.b)+', so '+(p.a*p.b)+' ÷ '+p.a+' = '+p.b):(p.a+' × '+p.b+' = '+p.a*p.b)};}
+  function tickBoss(s,dt){const b=s.campfire;if(!b)return true;dt=Math.max(0,Math.min(1,dt));if(!(b.prompt&&b.prompt.story))b.remaining=Math.max(0,b.remaining-dt);b.cooldown=Math.max(0,b.cooldown-dt);return b.remaining<=0||b.logs>=5;}
   function finishBoss(s){s.pendingBoss=false;s.campfire=null;}
   const api={KEY,ITEMS,BADGES,normalize,load,snapshot,buy,equip,wallet,recall,badges,badgeProgress,startBoss,bossAnswer,tickBoss,finishBoss,key};
   root.OutpostRules=api;if(typeof module!=='undefined')module.exports=api;
